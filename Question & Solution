@@ -1,0 +1,94 @@
+Ques:-
+We are working on an application that will be deployed on multiple containers within a pod on Kubernetes cluster. There is a requirement to share a volume among the containers to save some temporary data. The Nautilus DevOps team is developing a similar template to replicate the scenario. Below you can find more details about it.
+
+1. Create a pod named volume-share-nautilus.
+
+
+2. For the first container, use image fedora with latest tag only and remember to mention the tag i.e fedora:latest, container should be named as volume-container-nautilus-1, and run a sleep command for it so that it remains in running state. Volume volume-share should be mounted at path /tmp/news.
+
+
+3. For the second container, use image fedora with the latest tag only and remember to mention the tag i.e fedora:latest, container should be named as volume-container-nautilus-2, and again run a sleep command for it so that it remains in running state. Volume volume-share should be mounted at path /tmp/games.
+
+
+4. Volume name should be volume-share of type emptyDir.
+
+
+5. After creating the pod, exec into the first container i.e volume-container-nautilus-1, and just for testing create a file news.txt with the content Welcome to xFusionCorp Industries under the mounted path of first container i.e /tmp/news.
+
+
+6. The file news.txt should be present under the mounted path /tmp/games on the second container volume-container-nautilus-2 as well, since they are using a shared volume.
+
+
+
+Soln:-
+
+Step 1: Check the Cluster for exiting resources
+
+kubectl get ns
+kubectl get pods
+
+
+Step 2: Create the "pod.yaml" file:
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: volume-share-nautilus
+  labels:
+    app: fedora_app
+    type: fedora
+spec:
+  containers:
+    - name: volume-container-nautilus-1
+      image: fedora:latest
+      command: ["/bin/sh", "-c", "while true; do sleep 10; done"]
+      volumeMounts:
+        - name: volume-share
+          mountPath: /tmp/news
+      resources:
+        requests:
+          cpu: 100m
+          memory: 100Mi
+        limits:
+          cpu: 500m
+          memory: 500Mi
+    - name: volume-container-nautilus-2
+      image: fedora:latest
+      command: ["/bin/sh", "-c", "while true; do sleep 10; done"]
+      volumeMounts:
+        - name: volume-share
+          mountPath: /tmp/games
+      resources:
+        requests:
+          cpu: 100m
+          memory: 100Mi
+        limits:
+          cpu: 500m
+          memory: 500Mi
+  volumes:
+    - name: volume-share
+      emptyDir: {}
+	  
+	  
+	  
+Step 3: Apply the CRD File:
+
+kuectl apply -f <file name>.yaml
+
+
+
+Step 4: Verify the Pod Status: (check for containers status as well)
+
+kubectl describe pod <pod name>
+
+
+
+Step 5: Execute the Pod-1 and create a testing file inside a specific path inside the executed Pod using the below command:
+
+kubectl exec -it <pod name> --container=<container name> -- /bin/sh
+
+
+
+Step 6: Execute the Pod-2 and verify if the testing file created inside a specific path inside the executed Pod-1 is visible inside the Pod-2 or not on a designated path in Pod-2 using the below command:
+
+kubectl exec -it <pod name> --container=<container name> -- /bin/sh
